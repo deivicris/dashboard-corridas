@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mesa de Corrida — Apontamentos</title>
+<style>
+:root{--bg:#0c0f14;--card:#141a22;--line:#232c38;--txt:#eaf0f7;--mut:#8b97a7;--grn:#2ee66e;--gold:#f0c020;--red:#ff5b6a;--blue:#4f8cff}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,Arial,sans-serif;padding:10px 10px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+h1{font-size:16px;font-weight:800;letter-spacing:.5px}
+.sub{color:var(--mut);font-size:12px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--red);display:inline-block;margin-right:5px}
+.dot.on{background:var(--grn);animation:p 1.4s infinite}
+@keyframes p{0%,100%{opacity:1}50%{opacity:.35}}
+.wrap{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:780px){.wrap{grid-template-columns:1.05fr .95fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.ph{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--mut);margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:6px 5px;border-bottom:1px solid var(--line)}
+.p{width:26px;text-align:center;font-weight:800;color:var(--mut)}
+.mv{width:34px;text-align:center;font-size:12px;font-weight:800}
+.up{color:var(--grn)}.dn{color:var(--red)}
+.car{font-weight:800;color:var(--grn);width:40px}
+.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
+.gap{text-align:right;color:var(--mut);font-size:12px;width:62px}
+.tag{font-size:10px;font-weight:800;padding:1px 6px;border-radius:5px;margin-left:5px}
+.tag.champ{background:#3a3320;color:var(--gold)}
+.tag.vice{background:#16243a;color:var(--blue)}
+.feed{display:flex;flex-direction:column;gap:7px;max-height:70vh;overflow-y:auto}
+.ap{background:#0f141b;border-left:3px solid var(--grn);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.35}
+.ap .t{color:var(--mut);font-size:10px;font-weight:700;letter-spacing:.5px}
+.ap.lead{border-left-color:var(--red)}
+.ap.vr{border-left-color:var(--gold)}
+.ap.champ-ap{border-left-color:var(--blue)}
+.empty{color:var(--mut);font-size:12px;padding:10px}
+.bar{display:flex;gap:6px;margin-bottom:8px}
+.bar button{flex:1;padding:8px;border:0;border-radius:8px;background:#1d2733;color:#cdd8e6;font-weight:700;font-size:12px}
+.cfg{font-size:11px;color:var(--mut);margin-top:8px;word-break:break-all}
+</style></head>
+<body>
+<div class="top">
+  <div><h1>🎙️ Mesa de Corrida — Apontamentos</h1><div class="sub" id="sesinfo">procurando corrida ao vivo…</div></div>
+  <div class="sub"><span class="dot" id="dot"></span><span id="status">—</span></div>
+</div>
+<div class="bar">
+  <button onclick="setCat('all')" id="bAll">Tudo</button>
+  <button onclick="setCat('vice')" id="bVice">Só briga do vice</button>
+  <button onclick="manual()">Atualizar agora</button>
+</div>
+<div class="wrap">
+  <div class="panel"><div class="ph">🏁 Classificação ao vivo</div><div id="grid"><div class="empty">aguardando dados…</div></div></div>
+  <div class="panel"><div class="ph">⚡ Apontamentos</div><div class="feed" id="feed"><div class="empty">os destaques aparecem aqui conforme a prova anda.</div></div></div>
+</div>
+<div class="cfg" id="cfg"></div>
+<script>
+const CAMP = {"geral":{"3":{"pos":17,"pts":70,"nome":"Firas Fahs"},"7":{"pos":1,"pts":418,"nome":"Gabriel Koenigkan"},"8":{"pos":20,"pts":64,"nome":"Richard Annuziata"},"12":{"pos":11,"pts":169,"nome":"Fausto Filho"},"14":{"pos":16,"pts":99,"nome":"Enzo Nienkotter"},"15":{"pos":13,"pts":153,"nome":"Lucas Moura"},"16":{"pos":19,"pts":64,"nome":"Mathias De Valle"},"17":{"pos":12,"pts":153,"nome":"Juninho Berlanda"},"26":{"pos":14,"pts":152,"nome":"Kaka Magno"},"33":{"pos":5,"pts":252,"nome":"Victor Tieri"},"37":{"pos":21,"pts":30,"nome":"Dorivaldo Gondra"},"52":{"pos":18,"pts":68,"nome":"Carlos Gomes"},"63":{"pos":6,"pts":247,"nome":"Luis Trombini"},"77":{"pos":4,"pts":256,"nome":"Erick Schotten"},"80":{"pos":8,"pts":236,"nome":"Joao Bortoluzzi"},"88":{"pos":10,"pts":181,"nome":"Augusto Sangalli"},"98":{"pos":2,"pts":282,"nome":"Enzo Bedani"},"99":{"pos":9,"pts":224,"nome":"Enzo Falquete"},"111":{"pos":15,"pts":109,"nome":"Leonardo Rufino"},"116":{"pos":7,"pts":240,"nome":"Alexandre Bastos"},"218":{"pos":3,"pts":264,"nome":"Vinicius Papareli"}},"rookie":{"3":{"pos":13,"pts":99,"nome":"Firas Fahs"},"7":{"pos":1,"pts":426,"nome":"Gabriel Koenigkan"},"8":{"pos":15,"pts":81,"nome":"Richard Annuziata"},"12":{"pos":8,"pts":197,"nome":"Fausto Filho"},"14":{"pos":12,"pts":131,"nome":"Enzo Nienkotter"},"15":{"pos":9,"pts":196,"nome":"Lucas Moura"},"17":{"pos":10,"pts":190,"nome":"Juninho Berlanda"},"33":{"pos":6,"pts":272,"nome":"Victor Tieri"},"37":{"pos":16,"pts":40,"nome":"Dorivaldo Gondra"},"52":{"pos":14,"pts":92,"nome":"Carlos Gomes"},"63":{"pos":2,"pts":286,"nome":"Luis Trombini"},"80":{"pos":4,"pts":275,"nome":"Joao Bortoluzzi"},"88":{"pos":7,"pts":224,"nome":"Augusto Sangalli"},"99":{"pos":5,"pts":275,"nome":"Enzo Falquete"},"111":{"pos":11,"pts":131,"nome":"Leonardo Rufino"},"116":{"pos":3,"pts":276,"nome":"Alexandre Bastos"}}};
+// Em produção (Netlify) usa a ponte; dá pra sobrescrever com ?proxy=
+const qs = new URLSearchParams(location.search);
+const PROXY = qs.get('proxy') || '/.netlify/functions/griiip?path=';
+const SID_FIXO = qs.get('sid') || null;       // força uma sessão
+const SERIE = parseInt(qs.get('serie') || '276'); // 276 = Stock Light
+const INTERVALO = parseInt(qs.get('int') || '7') * 1000;
+document.getElementById('cfg').textContent = 'ponte: ' + PROXY + ' · série: ' + SERIE;
+
+async function api(path){ const r = await fetch(PROXY + encodeURIComponent(path)); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }
+const sg = (ms)=> (ms/1000).toFixed(3);
+function ctx(car){ const g=CAMP.geral[car]; if(!g) return null; if(g.pos===1) return {cls:'champ',txt:'CAMPEÃO'}; if(g.pos>=2&&g.pos<=8) return {cls:'vice',txt:g.pos+'º GERAL'}; return null; }
+
+let sid=null, part={}, prev=null, best={}, filtro='all', timer=null, startPos={};
+function setCat(c){ filtro=c; document.getElementById('bAll').style.opacity=c==='all'?1:.5; document.getElementById('bVice').style.opacity=c==='vice'?1:.5; render(); }
+setCat('all');
+
+async function findSession(){
+  if(SID_FIXO) return SID_FIXO;
+  const list = await api('/live/session-info/?includeViewers=true');
+  const s = list.find(x=>x.seriesId===SERIE && x.sessionAvailability==='Live' && x.connectionStatus && x.connectionStatus.color==='Green')
+          || list.find(x=>x.seriesId===SERIE);
+  return s ? s.sid : null;
+}
+async function loadParticipants(){
+  const b = await api('/api/v2/public/live/session/'+sid+'/bootstrap?includeViewers=true&includeUnclassifiedRanks=false');
+  part={}; (b.participants||[]).forEach(p=>part[p.carNumber]={nome:p.displayName||p.lastname, team:p.teamName});
+  const si=b.sessionInfo||{};
+  document.getElementById('sesinfo').textContent = (si.seriesName||'')+' · '+(si.sessionName||'')+' · '+(si.trackName||'');
+  return b;
+}
+let feedItems=[];
+function addAp(kind, html){ const key=kind+'|'+html; if(feedItems.some(f=>f.key===key)) return; feedItems.unshift({key, kind, html, t:new Date().toLocaleTimeString('pt-BR')}); if(feedItems.length>60) feedItems.pop(); }
+
+function snapshot(ranks){ const s={leader:null,pos:{},posCar:{},gapFirst:{},gapNext:{},cars:[]}; ranks.forEach(r=>{const c=r.carNumber; s.pos[c]=r.position; s.posCar[r.position]=c; s.gapFirst[c]=r.gapToFirstMillis; s.gapNext[c]=r.gapToNextMillis; s.cars.push(c); if(r.position===1)s.leader=c;}); return s; }
+const nm=(c)=> (part[c]&&part[c].nome)||('#'+c);
+
+function detect(cur){
+  if(!prev){ cur.cars.forEach(c=>startPos[c]=cur.pos[c]); return; }
+  // troca de liderança
+  if(prev.leader && cur.leader && prev.leader!==cur.leader){ const x=ctx(cur.leader); addAp('lead','<b>🔴 Nova liderança:</b> #'+cur.leader+' '+nm(cur.leader)+(x?' <span class=\'tag '+x.cls+'\'>'+x.txt+'</span>':'')+' assume a ponta, tira de #'+prev.leader+' '+nm(prev.leader)); }
+  cur.cars.forEach(c=>{
+    const d=(prev.pos[c]!==undefined)?(prev.pos[c]-cur.pos[c]):0;
+    const x=ctx(c);
+    if(d>=2) addAp('pos','📈 #'+c+' '+nm(c)+(x?' <span class=\'tag '+x.cls+'\'>'+x.txt+'</span>':'')+' subiu '+d+' posições (P'+prev.pos[c]+'→P'+cur.pos[c]+')');
+    else if(d===1 && cur.pos[c]<=6) addAp('pos','📈 #'+c+' '+nm(c)+' ganhou posição, agora P'+cur.pos[c]);
+    else if(d<=-2) addAp('pos','📉 #'+c+' '+nm(c)+' caiu '+(-d)+' (P'+prev.pos[c]+'→P'+cur.pos[c]+')');
+  });
+  // briga: colou no da frente
+  cur.cars.forEach(c=>{ const g=cur.gapNext[c], pg=prev.gapNext[c]; if(cur.pos[c]>1 && g>0 && g<400 && pg!==undefined && pg-g>120){ const ah=cur.posCar[cur.pos[c]-1]; addAp('briga','⚔️ #'+c+' '+nm(c)+' colou em #'+ah+' '+nm(ah)+' — '+sg(g)+'s, briga pela P'+(cur.pos[c]-1)); } });
+}
+function detectBest(b){ const bl=b.bestLaps; if(!bl) return; const arr=Array.isArray(bl)?bl:Object.values(bl); arr.forEach(x=>{ const car=x.carNumber||x.car; const t=x.lapTimeMillis||x.timeMillis||x.best; if(!car||!t) return; if(!best[car]||t<best[car]){ const improved=!!best[car]; best[car]=t; if(improved) addAp('vr','⏱️ #'+car+' '+nm(car)+' crava '+sg(t)+' — melhor volta pessoal'); } }); }
+
+async function tick(){
+  try{
+    if(!sid){ sid=await findSession(); if(!sid){ document.getElementById('status').textContent='sem corrida ao vivo'; document.getElementById('dot').className='dot'; return; } await loadParticipants(); }
+    let b=null; try{ b=await loadParticipants(); }catch(e){}
+    const ranks=(await api('/live/sessions/'+sid+'/official-ranks')).filter(r=>r.carNumber).sort((a,b)=>a.position-b.position);
+    if(ranks.length===0){ document.getElementById('status').textContent='prova encerrada / sem dados'; document.getElementById('dot').className='dot'; return; }
+    document.getElementById('dot').className='dot on'; document.getElementById('status').textContent='ao vivo · '+new Date().toLocaleTimeString('pt-BR');
+    const cur=snapshot(ranks); detect(cur); if(b) detectBest(b); prev=cur; window._ranks=ranks; render();
+  }catch(e){ document.getElementById('status').textContent='erro: '+e.message; document.getElementById('dot').className='dot'; }
+}
+function render(){
+  const ranks=window._ranks||[];
+  let g='';
+  ranks.forEach(r=>{ const c=r.carNumber; const st=startPos[c]; let mv='<td class=mv>·</td>'; if(st!==undefined){const d=st-r.position; mv=d>0?'<td class=\'mv up\'>▲'+d+'</td>':d<0?'<td class=\'mv dn\'>▼'+(-d)+'</td>':'<td class=mv>·</td>';}
+    const x=ctx(c); if(filtro==='vice' && !x) return;
+    const tg=x?' <span class=\'tag '+x.cls+'\'>'+x.txt+'</span>':'';
+    const gap=r.position===1?'líder':'+'+sg(r.gapToFirstMillis);
+    g+='<tr><td class=p>'+r.position+'</td>'+mv+'<td class=car>#'+c+'</td><td class=nm>'+nm(c)+tg+'</td><td class=gap>'+gap+'</td></tr>'; });
+  document.getElementById('grid').innerHTML = g?('<table>'+g+'</table>'):'<div class=empty>sem carros classificados.</div>';
+  const items = filtro==='vice' ? feedItems.filter(f=>/GERAL|lideran/i.test(f.html)||f.kind==='lead') : feedItems;
+  document.getElementById('feed').innerHTML = items.length? items.map(f=>'<div class=\'ap '+(f.kind==='lead'?'lead':f.kind==='vr'?'vr':'')+'\'><span class=t>'+f.t+'</span><br>'+f.html+'</div>').join('') : '<div class=empty>os destaques aparecem aqui conforme a prova anda.</div>';
+}
+function manual(){ tick(); }
+async function start(){ await tick(); timer=setInterval(tick, INTERVALO); }
+start();
+</script>
+</body>
+</html>

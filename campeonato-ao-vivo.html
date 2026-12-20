@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campeonato ao Vivo — Light</title>
+<style>
+:root{--bg:#0c0f14;--card:#141a22;--line:#232c38;--txt:#eaf0f7;--mut:#8b97a7;--grn:#2ee66e;--gold:#f0c020;--red:#ff5b6a;--blue:#4f8cff}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,Arial,sans-serif;padding:10px 10px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+h1{font-size:16px;font-weight:800}
+.sub{color:var(--mut);font-size:12px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--red);display:inline-block;margin-right:5px}
+.dot.on{background:var(--grn);animation:p 1.4s infinite}@keyframes p{0%,100%{opacity:1}50%{opacity:.35}}
+.note{background:#1a1505;border:1px solid #3a3320;color:#d8c98f;font-size:11px;border-radius:8px;padding:6px 10px;margin-bottom:10px}
+.wrap{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:760px){.wrap{grid-template-columns:1fr 1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.ph{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--grn);margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:6px 5px;border-bottom:1px solid var(--line)}
+.pos{width:24px;text-align:center;font-weight:800}
+.mv{width:40px;text-align:center;font-size:12px;font-weight:800}
+.up{color:var(--grn)}.dn{color:var(--red)}.eq{color:#4b5663}
+.nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pts{text-align:right;font-weight:800;width:54px}
+.dp{text-align:right;color:var(--mut);font-size:11px;width:44px}
+tr.vice td{background:linear-gradient(90deg,rgba(79,140,255,.14),transparent)}
+tr.vice .nm::after{content:' ◀ vice';color:var(--blue);font-size:10px;font-weight:800}
+tr.lider td{background:linear-gradient(90deg,rgba(240,192,32,.16),transparent)}
+tr.lider .nm::after{content:' 👑';font-size:11px}
+.feed{margin-top:12px}
+.feed .ph{color:var(--blue)}
+.ap{background:#0f141b;border-left:3px solid var(--blue);border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:7px;line-height:1.35}
+.ap .t{color:var(--mut);font-size:10px;font-weight:700}
+.empty{color:var(--mut);font-size:12px;padding:8px}
+.bar{display:flex;gap:6px;margin-bottom:8px}
+.bar button{flex:1;padding:8px;border:0;border-radius:8px;background:#1d2733;color:#cdd8e6;font-weight:700;font-size:12px}
+</style></head>
+<body>
+<div class="top">
+  <div><h1>🏆 Campeonato ao Vivo — Light</h1><div class="sub" id="ses">procurando corrida…</div></div>
+  <div class="sub"><span class="dot" id="dot"></span><span id="st">—</span></div>
+</div>
+<div class="note">⚠️ Projeção "se terminar agora", com escala base do Sprint — <b>sem bônus de pole/volta rápida nem descartes</b> (esses só no oficial). Serve pra ver as mudanças ao vivo.</div>
+<div class="bar"><button onclick="manual()">Atualizar agora</button></div>
+<div class="wrap">
+  <div class="panel"><div class="ph">Geral — projeção</div><div id="geral"><div class="empty">aguardando…</div></div></div>
+  <div class="panel"><div class="ph">Rookie — projeção</div><div id="rookie"><div class="empty">aguardando…</div></div></div>
+</div>
+<div class="feed panel"><div class="ph">⚡ Mudanças na tabela</div><div id="feed"><div class="empty">as viradas de posição no campeonato aparecem aqui.</div></div></div>
+<script>
+const DB = {"geral":[{"no":7,"nome":"Gabriel Koenigkan","pts":418},{"no":98,"nome":"Enzo Bedani","pts":282},{"no":218,"nome":"Vinicius Papareli","pts":264},{"no":77,"nome":"Erick Schotten","pts":256},{"no":33,"nome":"Victor Tieri","pts":252},{"no":63,"nome":"Luis Trombini","pts":247},{"no":116,"nome":"Alexandre Bastos","pts":240},{"no":80,"nome":"Joao Bortoluzzi","pts":236},{"no":99,"nome":"Enzo Falquete","pts":224},{"no":88,"nome":"Augusto Sangalli","pts":181},{"no":12,"nome":"Fausto Filho","pts":169},{"no":17,"nome":"Juninho Berlanda","pts":153},{"no":15,"nome":"Lucas Moura","pts":153},{"no":26,"nome":"Kaka Magno","pts":152},{"no":111,"nome":"Leonardo Rufino","pts":109},{"no":14,"nome":"Enzo Nienkotter","pts":99},{"no":3,"nome":"Firas Fahs","pts":70},{"no":52,"nome":"Carlos Gomes","pts":68},{"no":16,"nome":"Mathias De Valle","pts":64},{"no":8,"nome":"Richard Annuziata","pts":64},{"no":37,"nome":"Dorivaldo Gondra","pts":30}],"rookie":[{"no":7,"nome":"Gabriel Koenigkan","pts":426},{"no":63,"nome":"Luis Trombini","pts":286},{"no":116,"nome":"Alexandre Bastos","pts":276},{"no":80,"nome":"Joao Bortoluzzi","pts":275},{"no":99,"nome":"Enzo Falquete","pts":275},{"no":33,"nome":"Victor Tieri","pts":272},{"no":88,"nome":"Augusto Sangalli","pts":224},{"no":12,"nome":"Fausto Filho","pts":197},{"no":15,"nome":"Lucas Moura","pts":196},{"no":17,"nome":"Juninho Berlanda","pts":190},{"no":111,"nome":"Leonardo Rufino","pts":131},{"no":14,"nome":"Enzo Nienkotter","pts":131},{"no":3,"nome":"Firas Fahs","pts":99},{"no":52,"nome":"Carlos Gomes","pts":92},{"no":8,"nome":"Richard Annuziata","pts":81},{"no":37,"nome":"Dorivaldo Gondra","pts":40}],"rookieSet":[7,63,116,80,99,33,88,12,15,17,111,14,3,52,8,37]};
+// ESCALA BASE do Sprint SL (sem bônus) — ajuste aqui quando tiver a oficial
+const SCALE = [22,18,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1];
+const pts = (clsPos)=> (clsPos>=1 && clsPos<=SCALE.length)? SCALE[clsPos-1] : 0;
+const qs = new URLSearchParams(location.search);
+const PROXY = qs.get('proxy') || '/.netlify/functions/griiip?path=';
+const SERIE = parseInt(qs.get('serie')||'276');
+const INT = parseInt(qs.get('int')||'7')*1000;
+const ROOKIE = new Set(DB.rookieSet);
+
+async function api(p){ const r=await fetch(PROXY+encodeURIComponent(p)); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }
+let sid=qs.get('sid')||null, prevViceLeader=null, prevGeralOrder=[], feed=[];
+
+async function findSession(){ if(sid) return sid; const l=await api('/live/session-info/?includeViewers=true'); const s=l.find(x=>x.seriesId===SERIE&&x.sessionAvailability==='Live'&&x.connectionStatus&&x.connectionStatus.color==='Green')||l.find(x=>x.seriesId===SERIE); return s?s.sid:null; }
+
+function project(base, posByCar, rookieOnly){
+  // ordena carros que estão na pista; para rookie, re-ranqueia só rookies
+  let cars = base.map(d=>d.no).filter(no=>posByCar[no]!==undefined);
+  if(rookieOnly) cars = cars.filter(no=>ROOKIE.has(no));
+  cars.sort((a,b)=>posByCar[a]-posByCar[b]);
+  const clsPos={}; cars.forEach((no,i)=>clsPos[no]=i+1);
+  return base.map(d=>{ const add=pts(clsPos[d.no]||0); return {no:d.no,nome:d.nome,pre:d.pts,add,tot:d.pts+add,correndo:posByCar[d.no]!==undefined}; })
+             .sort((a,b)=>b.tot-a.tot);
+}
+function renderTable(elId, rows, baseOrder){
+  const prerank={}; baseOrder.forEach((d,i)=>prerank[d.no]=i+1);
+  let h='<table>';
+  rows.slice(0,10).forEach((r,i)=>{
+    const pr=prerank[r.no], d=pr-(i+1);
+    const mv = d>0?'<td class=\'mv up\'>▲'+d+'</td>': d<0?'<td class=\'mv dn\'>▼'+(-d)+'</td>':'<td class=\'mv eq\'>–</td>';
+    const cls = i===0?'lider': (i>=1&&i<=7?'vice':'');
+    h+='<tr class=\''+cls+'\'><td class=pos>'+(i+1)+'</td>'+mv+'<td class=nm>'+r.nome+'</td><td class=pts>'+r.tot+'</td><td class=dp>'+(r.add?'+'+r.add:'')+'</td></tr>';
+  });
+  document.getElementById(elId).innerHTML=h+'</table>';
+}
+function addAp(html){ const k=html.replace(/<[^>]+>/g,''); if(feed.some(f=>f.k===k))return; feed.unshift({k,html,t:new Date().toLocaleTimeString('pt-BR')}); if(feed.length>40)feed.pop();
+  document.getElementById('feed').innerHTML = feed.map(f=>'<div class=ap><span class=t>'+f.t+'</span><br>'+f.html+'</div>').join(''); }
+
+async function tick(){
+  try{
+    if(!sid){ sid=await findSession(); if(!sid){document.getElementById('st').textContent='sem corrida ao vivo';document.getElementById('dot').className='dot';return;} }
+    const si=await api('/api/v2/public/live/session/'+sid+'/bootstrap?includeViewers=true&includeUnclassifiedRanks=false');
+    document.getElementById('ses').textContent=((si.sessionInfo||{}).seriesName||'')+' · '+((si.sessionInfo||{}).sessionName||'');
+    const ranks=(await api('/live/sessions/'+sid+'/official-ranks')).filter(r=>r.carNumber);
+    if(ranks.length===0){document.getElementById('st').textContent='sem dados / encerrada';document.getElementById('dot').className='dot';return;}
+    document.getElementById('dot').className='dot on'; document.getElementById('st').textContent='ao vivo · '+new Date().toLocaleTimeString('pt-BR');
+    const posByCar={}; ranks.forEach(r=>posByCar[r.carNumber]=r.position);
+    const g=project(DB.geral,posByCar,false), rk=project(DB.rookie,posByCar,true);
+    renderTable('geral',g,DB.geral); renderTable('rookie',rk,DB.rookie);
+    // apontamento: mudou o vice (2º da geral projetada)?
+    const vice=g[1]; if(vice){ if(prevViceLeader && prevViceLeader!==vice.no){ const old=DB.geral.find(d=>d.no===prevViceLeader); addAp('<b>🔵 Vira o VICE:</b> '+vice.nome+' assume o 2º lugar projetado'+(old?' (tira de '+old.nome+')':'')); } prevViceLeader=vice.no; }
+    // trocas dentro da zona do vice (top 8)
+    const order=g.slice(0,8).map(r=>r.no);
+    if(prevGeralOrder.length){ for(let i=1;i<order.length;i++){ const was=prevGeralOrder.indexOf(order[i]); if(was>i && was>=0){ addAp('📈 '+ (DB.geral.find(d=>d.no===order[i])||{}).nome +' sobe para '+(i+1)+'º projetado'); } } }
+    prevGeralOrder=order;
+  }catch(e){ document.getElementById('st').textContent='erro: '+e.message; document.getElementById('dot').className='dot'; }
+}
+function manual(){tick();}
+tick(); setInterval(tick, INT);
+</script>
+</body>
+</html>

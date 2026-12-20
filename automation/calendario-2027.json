@@ -1,0 +1,18 @@
+{
+  "fonte": "Base Stock Car 2027 (sempre há TN ou SL nessas datas; calendário oficial da TN a confirmar — TN costuma ter mais datas)",
+  "observacao": "A automação de busca de resultados oficiais SÓ roda nesses fins de semana. A data é o dia principal; a janela de corrida cobre o sábado e o domingo ao redor.",
+  "fins_de_semana": [
+    { "etapa": 1,  "data": "2027-03-07", "circuito": "Chapecó",            "uf": "SC" },
+    { "etapa": 2,  "data": "2027-04-04", "circuito": "Interlagos",          "uf": "SP" },
+    { "etapa": 3,  "data": "2027-04-25", "circuito": "Brasília",            "uf": "DF" },
+    { "etapa": 4,  "data": "2027-05-09", "circuito": "Goiânia",             "uf": "GO" },
+    { "etapa": 5,  "data": "2027-05-23", "circuito": "Cuiabá",              "uf": "MT" },
+    { "etapa": 6,  "data": "2027-06-20", "circuito": "Velocitta",           "uf": "SP" },
+    { "etapa": 7,  "data": "2027-07-18", "circuito": "Cascavel",            "uf": "PR" },
+    { "etapa": 8,  "data": "2027-08-15", "circuito": "Goiânia",             "uf": "GO" },
+    { "etapa": 9,  "data": "2027-09-26", "circuito": "Santa Cruz do Sul",   "uf": "RS" },
+    { "etapa": 10, "data": "2027-10-24", "circuito": "Curvelo",             "uf": "MG" },
+    { "etapa": 11, "data": "2027-11-21", "circuito": "Velopark",            "uf": "RS" },
+    { "etapa": 12, "data": "2027-12-05", "circuito": "Interlagos",          "uf": "SP", "final": true }
+  ]
+}

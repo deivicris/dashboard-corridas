@@ -1,0 +1,4 @@
+node_modules/
+*.pdf
+oficiais_pdf/
+.DS_Store
