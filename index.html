@@ -7308,6 +7308,26 @@ const TN_CAMP_RANK={'SUPER':10,'C1 SUPER':10,'ELITE':20,'A':30,'C1 A':30,'OVERAL
 function tnNorm(s){return (s||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();}
 function tnCampRank(c){const r=TN_CAMP_RANK[tnNorm(c)];return r==null?200:r;}
 function tnCampToggle(el){const p=el.querySelector('.campPts');if(p)p.hidden=!p.hidden;}
+function tnCampGo(year,champ,categoria){
+  year=String(year);
+  if(typeof FULL_STANDINGS==='undefined'||!FULL_STANDINGS[year])return;
+  const nk=s=>(s||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+  const tok=s=>nk(s).split(' ').filter(Boolean);
+  const keys=Object.keys(FULL_STANDINGS[year]);
+  const catTok=tok(categoria);
+  const score=k=>tok(k).filter(t=>catTok.includes(t)).length;
+  let cand=keys.filter(k=>{const r=FULL_STANDINGS[year][k].rows[0];return r&&nk(r.piloto)===nk(champ);});
+  let match;
+  if(cand.length===1)match=cand[0];
+  else if(cand.length>1)match=cand.slice().sort((a,b)=>score(b)-score(a))[0];
+  else{const best=keys.slice().sort((a,b)=>score(b)-score(a))[0];match=keys.find(k=>nk(k)===nk(categoria))||(score(best)>0?best:null);}
+  if(!match)return;
+  goTab('historico');
+  const ys=document.getElementById('histYear');if(ys)ys.value=year;
+  window._histSel=window._histSel||{};window._histSel[year]=match;
+  histRender();
+  try{document.getElementById('p-historico').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}
+}
 function renderHistorico(){
   const el=document.getElementById('p-historico');if(!el||typeof FULL_STANDINGS==='undefined')return;
   const years=Object.keys(FULL_STANDINGS).sort((a,b)=>b-a);
@@ -7361,9 +7381,11 @@ function renderTN(){
         const hasPts=(c.pts!=null);
         const sub=c.vice?('🥈 '+c.vice):((c.uf||'')+(c.cidade?' · '+c.cidade:''));
         const fp=n=>(n==null)?'—':(''+n).replace('.',',');
-        const ptsLine=hasPts?`<div class="campPts" hidden style="margin-top:7px;padding-top:7px;border-top:1px solid var(--bd,#2a2a2a);font-size:12px;color:var(--green);font-weight:600">🏆 ${fp(c.pts)} pts${c.vice?` &nbsp;·&nbsp; 🥈 ${c.vicePts!=null?fp(c.vicePts)+' pts':'—'}`:''}</div>`:'';
-        return `<div class="cc"${hasPts?' onclick="tnCampToggle(this)" style="cursor:pointer"':''}>
-          <div class="cy" style="font-size:16px">${c.categoria}</div>
+        const canGo=(typeof FULL_STANDINGS!=='undefined'&&FULL_STANDINGS[yr]);
+        const ptsLine=hasPts?`<div class="campPts" style="margin-top:7px;padding-top:7px;border-top:1px solid var(--bd,#2a2a2a);font-size:12px;color:var(--green);font-weight:600">🏆 ${fp(c.pts)} pts${c.vice?` &nbsp;·&nbsp; 🥈 ${c.vicePts!=null?fp(c.vicePts)+' pts':'—'}`:''}</div>`:'';
+        const goAttr=canGo?` onclick="tnCampGo(this.dataset.year,this.dataset.champ,this.dataset.cat)" data-year="${yr}" data-champ="${esc(c.piloto)}" data-cat="${esc(c.categoria)}" style="cursor:pointer" title="Ver classificação completa de ${yr}"`:'';
+        return `<div class="cc"${goAttr}>
+          <div class="cy" style="font-size:16px">${c.categoria}${canGo?' <span style="font-size:11px;color:var(--mu2)">↗</span>':''}</div>
           <div class="cn" data-name="${esc(c.piloto)}" onclick="event.stopPropagation();showPilot(this.dataset.name)" style="cursor:pointer">${c.piloto}</div>
           <div class="cs">${sub}</div>${ptsLine}</div>`;
       }).join('')}</div>`;
